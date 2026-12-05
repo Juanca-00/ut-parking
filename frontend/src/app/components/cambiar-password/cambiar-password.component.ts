@@ -30,11 +30,18 @@ export class CambiarPasswordComponent {
   get tieneLongitud(): boolean { return this.datos.nueva.length >= 8; }
   get tieneLetra(): boolean { return /[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(this.datos.nueva); }
   get tieneNumero(): boolean { return /\d/.test(this.datos.nueva); }
+  // Parte del correo antes de la @ (la contraseña no debe contenerla; el servidor también lo valida)
+  get usuarioCorreo(): string {
+    return (this.authService.obtenerUsuarioActual()?.correo || '').split('@')[0].toLowerCase();
+  }
+  get sinCorreo(): boolean {
+    return !!this.datos.nueva && (!this.usuarioCorreo || !this.datos.nueva.toLowerCase().includes(this.usuarioCorreo));
+  }
   get coinciden(): boolean { return !!this.datos.nueva && this.datos.nueva === this.datos.confirmar; }
   get actual(): string { return this.passwordActualConocida || this.datos.actual; }
 
   get valido(): boolean {
-    return !!this.actual && this.tieneLongitud && this.tieneLetra && this.tieneNumero && this.coinciden;
+    return !!this.actual && this.tieneLongitud && this.tieneLetra && this.tieneNumero && this.sinCorreo && this.coinciden;
   }
 
   guardar() {
