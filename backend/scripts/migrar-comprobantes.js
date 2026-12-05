@@ -8,7 +8,7 @@
  */
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 // Igual que en index.js: DNS públicos para resolver la dirección mongodb+srv de Atlas en Windows
-require('dns').setServers(['8.8.8.8', '1.1.1.1']);
+if (process.platform === 'win32') require('dns').setServers(['8.8.8.8', '1.1.1.1']);
 const mongoose = require('mongoose');
 const Ticket = require('../models/Ticket');
 const { cloudinaryActivo, guardarComprobante } = require('../services/almacenamiento');

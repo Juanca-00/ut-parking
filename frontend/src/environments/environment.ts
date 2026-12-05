@@ -5,5 +5,6 @@
 // Así no hay que editar nada al probar desde el celular en la misma red Wi-Fi.
 export const environment = {
   production: false,
-  apiUrl: `http://${window.location.hostname}:3000/api`
+  apiUrl: `http://${window.location.hostname}:3000/api`,
+  timeoutMs: 5000 // en la red local el servidor responde de inmediato
 };

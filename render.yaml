@@ -1,0 +1,20 @@
+# Despliegue del backend en Render (Blueprint). Render lee este archivo desde el repositorio.
+# Las claves (MONGO_URI, JWT_SECRET, CLOUDINARY_URL) se capturan en el panel de Render: NUNCA aquí.
+services:
+  - type: web
+    name: ut-parking-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/salud
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false

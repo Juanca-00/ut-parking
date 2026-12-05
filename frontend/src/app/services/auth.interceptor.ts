@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { catchError, throwError, timeout, TimeoutError } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 /**
  * Interceptor global de errores HTTP.
@@ -11,12 +12,14 @@ import { catchError, throwError, timeout, TimeoutError } from 'rxjs';
  * - Límite de 5 s por petición: en el celular, si el backend está apagado, el firewall de
  *   Windows descarta la conexión en silencio y Safari esperaría más de un minuto.
  */
-const LIMITE_MS = 5000;
+const LIMITE_MS = environment.timeoutMs;
+// Al abrir la app se "despierta" el servidor gratuito de Render, que puede tardar cerca de un minuto
+const LIMITE_DESPERTAR_MS = 90000;
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
 
   return next(req).pipe(
-    timeout(LIMITE_MS),
+    timeout(req.url.endsWith('/salud') ? LIMITE_DESPERTAR_MS : LIMITE_MS),
     catchError((err: unknown) => {
       if (err instanceof TimeoutError) {
         return throwError(() => new HttpErrorResponse({
