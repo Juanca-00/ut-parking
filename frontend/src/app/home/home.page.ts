@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
-import { AlertController, ToastController } from '@ionic/angular';
+import { AlertController, ToastController } from '@ionic/angular/lazy';
 import { AuthService } from '../services/auth'; // Ajusta a '../services/auth' si tu archivo no incluye .service
 import { TicketService } from '../services/ticket.service';
 

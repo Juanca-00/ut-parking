@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { AlertController, ToastController } from '@ionic/angular';
+import { AlertController, ToastController } from '@ionic/angular/lazy';
 import { AuthService } from '../../services/auth'; // Ajusta a '../../services/auth' si tu archivo no tiene .service
 
 @Component({
