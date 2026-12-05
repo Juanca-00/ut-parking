@@ -1,0 +1,88 @@
+<ion-content>
+  <div class="acceso">
+    <aside class="marca-panel" aria-hidden="true">
+      <img class="marca-panel-logo" src="assets/icon/logo-ut-parking.svg" alt="" />
+      <div>
+        <h1>Configuración inicial</h1>
+        <p>Crea la cuenta del administrador. Desde ella darás de alta a los operadores de la caseta.</p>
+      </div>
+      <span class="marca-panel-pie">Este paso se hace una sola vez.</span>
+    </aside>
+
+    <main class="formulario-lado">
+      <div class="tarjeta">
+        <header class="encabezado">
+          <img class="encabezado-logo" src="assets/icon/logo-ut-parking.svg" alt="UT Parking" />
+          <div>
+            <h2>Cuenta del administrador</h2>
+            <p>Solo se puede crear mientras el sistema no tenga administrador.</p>
+          </div>
+        </header>
+
+        <form class="campos" (ngSubmit)="registrarUsuario()">
+          <ion-input class="campo" fill="outline" label="Nombre completo" labelPlacement="stacked"
+            type="text" autocomplete="name"
+            [(ngModel)]="usuario.nombre" name="nombre" placeholder="Juan Carlos Barajas" required>
+          </ion-input>
+
+          <ion-input class="campo" fill="outline" label="Correo electrónico" labelPlacement="stacked"
+            type="email" inputmode="email" autocomplete="username"
+            [(ngModel)]="usuario.correo" name="correo" placeholder="admin@utparking.mx" required>
+          </ion-input>
+
+          <ion-input class="campo" fill="outline" label="Contraseña" labelPlacement="stacked"
+            type="password" autocomplete="new-password"
+            helperText="Mínimo 8 caracteres."
+            [(ngModel)]="usuario.password" name="password" required>
+            <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+          </ion-input>
+
+          <div class="consentimiento">
+            <ion-checkbox [(ngModel)]="usuario.consentimientoAceptado" name="consentimiento" labelPlacement="end" justify="start">
+              <span>
+                Leí y acepto el
+                <a (click)="abrirAvisoPrivacidad(true); $event.preventDefault(); $event.stopPropagation()">aviso de privacidad</a>.
+              </span>
+            </ion-checkbox>
+          </div>
+
+          <ion-button
+            class="btn-principal"
+            expand="block"
+            type="submit"
+            [disabled]="!usuario.consentimientoAceptado || !usuario.nombre || !usuario.correo || usuario.password.length < 8 || cargando">
+            <ion-icon name="shield-checkmark-outline" slot="start"></ion-icon>
+            {{ cargando ? 'Creando cuenta…' : 'Crear cuenta de administrador' }}
+          </ion-button>
+        </form>
+
+        <ion-button class="enlace" fill="clear" routerLink="/login">
+          <ion-icon name="arrow-back-outline" slot="start"></ion-icon>
+          Volver a iniciar sesión
+        </ion-button>
+      </div>
+    </main>
+  </div>
+
+  <ion-modal class="modal-ut" [isOpen]="modalAvisoAbierto" (didDismiss)="abrirAvisoPrivacidad(false)">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Aviso de privacidad</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="abrirAvisoPrivacidad(false)">Cerrar</ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding modal-contenido">
+        <app-aviso-privacidad></app-aviso-privacidad>
+      </ion-content>
+      <ion-footer class="modal-pie">
+        <ion-button class="btn-principal" expand="block" (click)="aceptarDesdeModal()">
+          <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+          Acepto el aviso de privacidad
+        </ion-button>
+      </ion-footer>
+    </ng-template>
+  </ion-modal>
+</ion-content>

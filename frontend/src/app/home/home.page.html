@@ -1,0 +1,1049 @@
+<ion-header class="ocultar-al-imprimir ut-header">
+  <ion-toolbar class="barra-principal">
+    <div class="marca" slot="start">
+      <img class="marca-logo" src="assets/icon/logo-ut-parking.svg" alt="" aria-hidden="true" />
+      <span class="marca-nombre">UT Parking</span>
+    </div>
+
+    <div class="usuario" slot="end">
+      <div class="usuario-datos">
+        <span class="usuario-nombre">{{ usuario?.nombre }}</span>
+        <span class="rol" [class.rol-admin]="usuario?.rol === 'administrador'">
+          {{ usuario?.rol === 'administrador' ? 'Administrador' : 'Operador' }}
+        </span>
+      </div>
+      <ion-button class="btn-salir" fill="clear" (click)="modalPassword = true" aria-label="Cambiar contraseña" title="Cambiar contraseña">
+        <ion-icon name="key-outline" slot="start"></ion-icon>
+        <span class="solo-amplio">Contraseña</span>
+      </ion-button>
+      <ion-button class="btn-salir" fill="clear" (click)="salir()" aria-label="Cerrar sesión">
+        <ion-icon name="log-out-outline" slot="start"></ion-icon>
+        <span class="solo-amplio">Salir</span>
+      </ion-button>
+    </div>
+  </ion-toolbar>
+
+  <ion-toolbar class="barra-secciones">
+    <ion-segment [ngModel]="seccionActual" (ionChange)="cambiarSeccion($any($event.detail.value))" scrollable="true" class="secciones">
+      <ion-segment-button value="operacion" layout="icon-start">
+        <ion-icon name="car-outline"></ion-icon>
+        <ion-label>Caseta</ion-label>
+      </ion-segment-button>
+      @if (usuario?.rol === 'administrador') {
+        <ion-segment-button value="catalogo" layout="icon-start">
+          <ion-icon name="options-outline"></ion-icon>
+          <ion-label>Tarifas</ion-label>
+        </ion-segment-button>
+      }
+      @if (usuario?.rol === 'administrador') {
+        <ion-segment-button value="personal" layout="icon-start">
+          <ion-icon name="people-outline"></ion-icon>
+          <ion-label>Personal</ion-label>
+        </ion-segment-button>
+      }
+      <ion-segment-button value="corte" layout="icon-start">
+        <ion-icon name="wallet-outline"></ion-icon>
+        <ion-label>Corte de caja</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="apis" layout="icon-start">
+        <ion-icon name="cloud-outline"></ion-icon>
+        <ion-label>Servicios</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ut-content">
+  <div class="contenedor">
+
+    <!-- ===================== ESTADO DEL ESTACIONAMIENTO ===================== -->
+    <section class="estado ocultar-al-imprimir">
+      <div class="estado-encabezado">
+        <h1>Estado del estacionamiento</h1>
+        @if (corteCaja.turno) {
+          <span class="chip-caja" [class.chip-caja-mia]="corteCaja.esMio">
+            <ion-icon name="wallet-outline"></ion-icon>
+            Caja: {{ corteCaja.esMio ? 'a tu cargo' : corteCaja.turno.nombreOperador }}
+          </span>
+        }
+        @if (climaActual) {
+          <span class="clima">
+            <ion-icon name="partly-sunny-outline"></ion-icon>
+            <strong>{{ climaActual.temperature }}°C</strong>
+            <span class="clima-lugar">Aguascalientes Centro</span>
+          </span>
+        }
+      </div>
+
+      <div class="kpis">
+        <article class="kpi kpi-ocupacion"
+          [class.kpi-precaucion]="ocupacion.requiereLlaves && ocupacion.autosActivos < ocupacion.capacidadTotal"
+          [class.kpi-lleno]="ocupacion.autosActivos >= ocupacion.capacidadTotal">
+          <div class="kpi-titulo">
+            <ion-icon name="grid-outline"></ion-icon>
+            <span>Ocupación general</span>
+          </div>
+          <div class="kpi-valor">
+            <span class="cifra">{{ ocupacion.autosActivos }}</span>
+            <span class="cifra-total">/ {{ ocupacion.capacidadTotal }} cajones</span>
+          </div>
+          <ion-progress-bar
+            class="barra"
+            [value]="ocupacion.porcentaje / 100"
+            [color]="ocupacion.porcentaje >= 100 ? 'danger' : (ocupacion.requiereLlaves ? 'warning' : 'primary')">
+          </ion-progress-bar>
+          <p class="kpi-nota">{{ ocupacion.porcentaje }}% ocupado · {{ ocupacion.capacidadTotal - ocupacion.autosActivos }} libres</p>
+        </article>
+
+        <article class="kpi" [class.kpi-lleno]="ocupacion.cupoCamionetasLleno">
+          <div class="kpi-titulo">
+            <ion-icon name="bus-outline"></ion-icon>
+            <span>Camionetas</span>
+          </div>
+          <div class="kpi-valor">
+            <span class="cifra">{{ ocupacion.camionetasActivas }}</span>
+            <span class="cifra-total">/ {{ ocupacion.cupoMaximoCamionetas }}</span>
+          </div>
+          <ion-progress-bar
+            class="barra"
+            [value]="ocupacion.cupoMaximoCamionetas ? ocupacion.camionetasActivas / ocupacion.cupoMaximoCamionetas : 0"
+            [color]="ocupacion.cupoCamionetasLleno ? 'danger' : 'primary'">
+          </ion-progress-bar>
+          <p class="kpi-nota">
+            {{ ocupacion.cupoCamionetasLleno ? 'Cupo agotado' : (ocupacion.cupoMaximoCamionetas - ocupacion.camionetasActivas) + ' lugares disponibles' }}
+          </p>
+        </article>
+
+        <article class="kpi">
+          <div class="kpi-titulo">
+            <ion-icon name="cash-outline"></ion-icon>
+            <span>Tarifa</span>
+          </div>
+          <div class="kpi-valor">
+            <span class="cifra">${{ catalogo.tarifaUnicaHora }}</span>
+            <span class="cifra-total">MXN / hora</span>
+          </div>
+          <p class="kpi-nota">Hora o fracción, igual para todo vehículo. Boleto perdido: +${{ catalogo.costoBoletoPerdido }}.</p>
+        </article>
+      </div>
+
+      <div class="aviso" [class.aviso-llaves]="ocupacion.requiereLlaves">
+        <ion-icon [name]="ocupacion.requiereLlaves ? 'key' : 'key-outline'"></ion-icon>
+        @if (ocupacion.requiereLlaves) {
+          <div>
+            <strong>Protocolo de llaves activo</strong>
+            <p>La ocupación pasó del 50%. Pide las llaves de cada vehículo que entre y guárdalas en caseta.</p>
+          </div>
+        } @else {
+          <div>
+            <strong>Operación normal</strong>
+            <p>Con menos del 50% de ocupación no es obligatorio dejar las llaves.</p>
+          </div>
+        }
+      </div>
+
+      @if (ocupacion.cupoCamionetasLleno) {
+        <div class="aviso aviso-peligro" role="alert">
+          <ion-icon name="alert-circle"></ion-icon>
+          <div>
+            <strong>Cupo de camionetas agotado ({{ ocupacion.camionetasActivas }}/{{ ocupacion.cupoMaximoCamionetas }})</strong>
+            <p>Solo pueden entrar automóviles y motocicletas hasta que salga una camioneta.</p>
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- ===================== PESTAÑA: CASETA ===================== -->
+    @if (seccionActual === 'operacion') {
+      <div class="rejilla-operacion">
+
+        <!-- Columna izquierda: entrada y boleto -->
+        <div class="columna">
+          <section class="panel ocultar-al-imprimir">
+            <header class="panel-encabezado">
+              <ion-icon name="enter-outline" class="panel-icono"></ion-icon>
+              <div>
+                <h2>Registrar entrada</h2>
+                <p>Genera el boleto con folio y código QR.</p>
+              </div>
+            </header>
+
+            <form (ngSubmit)="registrarEntradaVehiculo()" class="formulario">
+              <ion-input
+                class="campo campo-placa"
+                fill="outline"
+                label="Placa"
+                labelPlacement="stacked"
+                type="text"
+                [(ngModel)]="nuevaEntrada.placa"
+                name="placa"
+                placeholder="AEA-123-B"
+                autocapitalize="characters"
+                required>
+              </ion-input>
+
+              <ion-select
+                class="campo"
+                fill="outline"
+                label="Tipo de vehículo"
+                labelPlacement="stacked"
+                interface="action-sheet"
+                [(ngModel)]="nuevaEntrada.tipoVehiculo"
+                name="tipoVehiculo"
+                (ionChange)="verificarSeleccionTipo()">
+                <ion-select-option value="Automóvil">Automóvil</ion-select-option>
+                <ion-select-option value="Camioneta" [disabled]="ocupacion.cupoCamionetasLleno">
+                  Camioneta ({{ ocupacion.camionetasActivas }}/{{ ocupacion.cupoMaximoCamionetas }})
+                </ion-select-option>
+                <ion-select-option value="Motocicleta">Motocicleta</ion-select-option>
+              </ion-select>
+
+              <ion-input
+                class="campo"
+                fill="outline"
+                label="Ubicación u observaciones"
+                labelPlacement="stacked"
+                type="text"
+                [(ngModel)]="nuevaEntrada.notasUbicacion"
+                name="notas"
+                placeholder="Sedán gris, cajón B4, gancho #12">
+              </ion-input>
+
+              <div class="opcion-tarjeta"
+                [class.opcion-activa]="nuevaEntrada.dejoLlaves"
+                [class.opcion-obligatoria]="ocupacion.requiereLlaves">
+                <ion-checkbox
+                  [(ngModel)]="nuevaEntrada.dejoLlaves"
+                  name="dejoLlaves"
+                  [disabled]="ocupacion.requiereLlaves"
+                  labelPlacement="end"
+                  justify="start">
+                  <span class="opcion-texto">
+                    <strong>El cliente dejó las llaves en caseta</strong>
+                    <small>{{ ocupacion.requiereLlaves ? 'Obligatorio: la ocupación pasó del 50%.' : 'Opcional mientras la ocupación esté debajo del 50%.' }}</small>
+                  </span>
+                </ion-checkbox>
+                <ion-icon name="key-outline" class="opcion-icono"></ion-icon>
+              </div>
+
+              <ion-button
+                class="btn-principal"
+                expand="block"
+                type="submit"
+                [disabled]="nuevaEntrada.placa.length < 4">
+                <ion-icon name="ticket-outline" slot="start"></ion-icon>
+                Registrar entrada y generar boleto
+              </ion-button>
+            </form>
+          </section>
+
+          <!-- Boleto físico -->
+          @if (boletoReciente) {
+            <section class="boleto boleto-imprimible">
+              <div class="boleto-cabeza">
+                <span class="boleto-marca">UT Parking · Zona Centro</span>
+                <span class="boleto-folio">{{ boletoReciente.folio }}</span>
+              </div>
+              <div class="boleto-cuerpo">
+                <img [src]="urlQrReciente" alt="Código QR del boleto {{ boletoReciente.folio }}" class="boleto-qr" />
+                <dl class="boleto-datos">
+                  <div><dt>Placa</dt><dd>{{ boletoReciente.placa }}</dd></div>
+                  <div><dt>Vehículo</dt><dd>{{ boletoReciente.tipoVehiculo }}</dd></div>
+                  <div><dt>Fecha</dt><dd>{{ boletoReciente.horaEntrada | date:"d MMM y" }}</dd></div>
+                  <div><dt>Hora</dt><dd>{{ boletoReciente.horaEntrada | date:"h:mm a" }}</dd></div>
+                  <div><dt>Tarifa</dt><dd>${{ tarifaDeTicket(boletoReciente) }} / hora</dd></div>
+                  <div><dt>Llaves</dt><dd>{{ boletoReciente.dejoLlaves ? 'En resguardo' : 'No' }}</dd></div>
+                </dl>
+              </div>
+              <p class="boleto-nota">
+                Presenta este boleto en caseta para retirar tu vehículo. Si lo pierdes se cobran ${{ catalogo.costoBoletoPerdido }}.00 MXN adicionales.
+              </p>
+              <div class="boleto-acciones ocultar-al-imprimir">
+                <ion-button size="small" (click)="imprimirBoletoFisico()">
+                  <ion-icon name="print-outline" slot="start"></ion-icon>
+                  Imprimir boleto
+                </ion-button>
+                <ion-button size="small" fill="clear" color="medium" (click)="boletoReciente = null">
+                  Ocultar
+                </ion-button>
+              </div>
+            </section>
+          }
+        </div>
+
+        <!-- Columna derecha: cobro y vehículos activos -->
+        <div class="columna">
+          @if (ticketSeleccionado) {
+            <section class="panel panel-cobro ocultar-al-imprimir">
+              <header class="panel-encabezado">
+                <ion-icon name="exit-outline" class="panel-icono icono-exito"></ion-icon>
+                <div>
+                  <h2>Cobrar salida</h2>
+                  <p>Folio {{ ticketSeleccionado.folio }}</p>
+                </div>
+                <span class="placa placa-grande">{{ ticketSeleccionado.placa }}</span>
+              </header>
+
+              <div class="datos-cobro">
+                <div>
+                  <span class="dato-etiqueta">Entrada</span>
+                  <span class="dato-valor">{{ ticketSeleccionado.horaEntrada | date:"EEE d MMM, h:mm a" }}</span>
+                </div>
+                <div>
+                  <span class="dato-etiqueta">Tiempo dentro</span>
+                  <span class="dato-valor">{{ tiempoDentro(ticketSeleccionado) }}</span>
+                </div>
+                <div>
+                  <span class="dato-etiqueta">Tarifa de entrada</span>
+                  <span class="dato-valor">${{ tarifaDeTicket(ticketSeleccionado) }} / hora</span>
+                </div>
+                <div>
+                  <span class="dato-etiqueta">Llaves</span>
+                  <span class="dato-valor">{{ ticketSeleccionado.dejoLlaves ? 'Entregar al cliente' : 'No dejó' }}</span>
+                </div>
+              </div>
+              <p class="quien">
+                <span class="etiqueta etiqueta-persona"><ion-icon name="person-outline"></ion-icon>Registró la entrada: {{ ticketSeleccionado.nombreRegistradoPor || 'Sin registro' }}</span>
+                <span class="etiqueta etiqueta-persona"><ion-icon name="person-outline"></ion-icon>Cobra: {{ usuario?.nombre }}</span>
+              </p>
+              @if (tarifaDeTicket(ticketSeleccionado) !== catalogo.tarifaUnicaHora) {
+                <p class="nota-tarifa">
+                  <ion-icon name="information-circle-outline"></ion-icon>
+                  Se cobra la tarifa con la que entró (${{ tarifaDeTicket(ticketSeleccionado) }}/h), no la actual (${{ catalogo.tarifaUnicaHora }}/h).
+                </p>
+              }
+
+              <span class="sub-etiqueta">Forma de pago</span>
+              <ion-segment [(ngModel)]="datosCobro.metodoPago" class="metodo-pago">
+                <ion-segment-button value="Efectivo" layout="icon-start">
+                  <ion-icon name="cash-outline"></ion-icon>
+                  <ion-label>Efectivo</ion-label>
+                </ion-segment-button>
+                <ion-segment-button value="Transferencia" layout="icon-start">
+                  <ion-icon name="swap-horizontal-outline"></ion-icon>
+                  <ion-label>Transferencia</ion-label>
+                </ion-segment-button>
+              </ion-segment>
+
+              <div class="opcion-tarjeta opcion-peligro" [class.opcion-activa]="datosCobro.boletoPerdido">
+                <ion-checkbox [(ngModel)]="datosCobro.boletoPerdido" color="danger" labelPlacement="end" justify="start">
+                  <span class="opcion-texto">
+                    <strong>Boleto extraviado</strong>
+                    <small>Agrega ${{ catalogo.costoBoletoPerdido }}.00 MXN al total.</small>
+                  </span>
+                </ion-checkbox>
+                <ion-icon name="alert-circle-outline" class="opcion-icono"></ion-icon>
+              </div>
+
+              <label class="zona-foto"
+                [class.zona-requerida]="datosCobro.metodoPago === 'Transferencia' && !datosCobro.comprobanteUrl"
+                [class.zona-lista]="datosCobro.comprobanteUrl">
+                <input class="oculto" type="file" accept="image/*" capture="environment" (change)="subirComprobanteNube($event)" />
+                @if (datosCobro.comprobanteUrl) {
+                  <img [src]="datosCobro.comprobanteUrl" alt="Comprobante adjunto" class="foto-miniatura" />
+                  <span>
+                    <strong>Comprobante adjunto</strong>
+                    <small>Toca para reemplazar la foto.</small>
+                  </span>
+                } @else {
+                  <ion-icon name="camera-outline"></ion-icon>
+                  <span>
+                    <strong>{{ datosCobro.metodoPago === 'Transferencia' ? 'Foto del comprobante (obligatoria)' : 'Foto de evidencia (opcional)' }}</strong>
+                    <small>{{ datosCobro.metodoPago === 'Transferencia' ? 'Toma la foto de la transferencia para poder cobrar.' : 'Útil para identificar al cliente si perdió su boleto.' }}</small>
+                  </span>
+                }
+                @if (subiendoArchivoNube) {
+                  <ion-spinner name="crescent"></ion-spinner>
+                }
+              </label>
+
+              <div class="total">
+                <span>
+                  Total a cobrar
+                  <small class="desglose">{{ horasACobrar(ticketSeleccionado) }} h × ${{ tarifaDeTicket(ticketSeleccionado) }}{{ datosCobro.boletoPerdido ? ' + $' + catalogo.costoBoletoPerdido + ' boleto perdido' : '' }}</small>
+                </span>
+                <strong>${{ calcularTotalEstimado(ticketSeleccionado) }}.00 <small>MXN</small></strong>
+              </div>
+
+              <ion-button
+                class="btn-principal btn-exito"
+                expand="block"
+                color="success"
+                [disabled]="(datosCobro.metodoPago === 'Transferencia' && !datosCobro.comprobanteUrl) || subiendoArchivoNube"
+                (click)="confirmarCobroSalida()">
+                <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+                {{ (datosCobro.metodoPago === 'Transferencia' && !datosCobro.comprobanteUrl) ? 'Adjunta el comprobante para cobrar' : 'Cobrar y registrar salida' }}
+              </ion-button>
+              <ion-button expand="block" fill="clear" color="medium" (click)="ticketSeleccionado = null">
+                Cancelar
+              </ion-button>
+            </section>
+          }
+
+          <section class="panel ocultar-al-imprimir">
+            <header class="panel-encabezado">
+              <ion-icon name="list-outline" class="panel-icono"></ion-icon>
+              <div>
+                <h2>Vehículos dentro</h2>
+                <p>{{ vehiculosActivos.length }} {{ vehiculosActivos.length === 1 ? 'vehículo activo' : 'vehículos activos' }}</p>
+              </div>
+            </header>
+
+            <ion-searchbar
+              class="buscador"
+              [(ngModel)]="filtroPlaca"
+              placeholder="Buscar por placa o folio">
+            </ion-searchbar>
+
+            <ul class="lista-vehiculos">
+              @for (v of vehiculosFiltrados; track v._id) {
+                <li class="vehiculo" [class.vehiculo-seleccionado]="ticketSeleccionado?._id === v._id">
+                  <span class="placa">{{ v.placa }}</span>
+                  <div class="vehiculo-info">
+                    <span class="vehiculo-linea">
+                      {{ v.tipoVehiculo }} · entró {{ v.horaEntrada | date:"d MMM, h:mm a" }}
+                    </span>
+                    <span class="vehiculo-linea tenue">
+                      {{ v.folio }} · ${{ tarifaDeTicket(v) }}/h · {{ tiempoDentro(v) }}
+                      @if (v.dejoLlaves) {
+                        <span class="etiqueta etiqueta-llaves"><ion-icon name="key"></ion-icon>Llaves</span>
+                      }
+                    </span>
+                    @if (v.notasUbicacion) {
+                      <span class="vehiculo-linea tenue">{{ v.notasUbicacion }}</span>
+                    }
+                    @if (v.nombreRegistradoPor) {
+                      <span class="vehiculo-linea tenue">Registró: {{ v.nombreRegistradoPor }}</span>
+                    }
+                  </div>
+                  <ion-button class="btn-cobrar" size="small" color="success" (click)="prepararSalida(v)">
+                    Cobrar
+                  </ion-button>
+                </li>
+              } @empty {
+                <li class="vacio">
+                  <ion-icon name="car-outline"></ion-icon>
+                  <p>{{ filtroPlaca ? 'Ningún vehículo coincide con esa búsqueda.' : 'No hay vehículos dentro. Registra una entrada para empezar.' }}</p>
+                </li>
+              }
+            </ul>
+          </section>
+        </div>
+      </div>
+    }
+
+    <!-- ===================== PESTAÑA: TARIFAS (solo administrador) ===================== -->
+    @if (seccionActual === 'catalogo' && usuario?.rol === 'administrador') {
+      <section class="panel panel-ancho ocultar-al-imprimir">
+        <header class="panel-encabezado">
+          <ion-icon name="options-outline" class="panel-icono"></ion-icon>
+          <div>
+            <h2>Tarifas y capacidad</h2>
+            <p>Los cambios aplican de inmediato a todas las casetas.</p>
+          </div>
+        </header>
+
+        <div class="rejilla-campos">
+          <ion-input class="campo" fill="outline" label="Capacidad total (cajones)" labelPlacement="stacked"
+            type="number" [(ngModel)]="catalogo.capacidadTotal"
+            helperText="Al 50% se activa el protocolo de llaves.">
+          </ion-input>
+          <ion-input class="campo" fill="outline" label="Cupo máximo de camionetas" labelPlacement="stacked"
+            type="number" [(ngModel)]="catalogo.cupoMaximoCamionetas">
+          </ion-input>
+          <ion-input class="campo" fill="outline" label="Tarifa por hora o fracción (MXN)" labelPlacement="stacked"
+            type="number" [(ngModel)]="catalogo.tarifaUnicaHora">
+          </ion-input>
+          <ion-input class="campo" fill="outline" label="Cargo por boleto perdido (MXN)" labelPlacement="stacked"
+            type="number" [(ngModel)]="catalogo.costoBoletoPerdido">
+          </ion-input>
+        </div>
+
+        <span class="sub-etiqueta">Categorías de vehículo</span>
+        <ul class="lista-simple">
+          @for (cat of catalogo.categorias; track cat.tipoVehiculo) {
+            <li>
+              <div>
+                <strong>{{ cat.tipoVehiculo }}</strong>
+                <small>{{ cat.descripcion }}</small>
+              </div>
+              <span class="precio">${{ catalogo.tarifaUnicaHora }}/h</span>
+            </li>
+          }
+        </ul>
+
+        <ion-button class="btn-principal" expand="block" (click)="guardarCatalogo()">
+          <ion-icon name="save-outline" slot="start"></ion-icon>
+          Guardar cambios
+        </ion-button>
+      </section>
+    }
+
+    <!-- ===================== PESTAÑA: PERSONAL (solo administrador) ===================== -->
+    @if (seccionActual === 'personal' && usuario?.rol === 'administrador') {
+      <div class="rejilla-operacion ocultar-al-imprimir">
+        <section class="panel">
+          <header class="panel-encabezado">
+            <ion-icon name="person-add-outline" class="panel-icono"></ion-icon>
+            <div>
+              <h2>Dar de alta</h2>
+              <p>Al entrar por primera vez, el empleado acepta el aviso de privacidad.</p>
+            </div>
+          </header>
+
+          <form class="formulario" (ngSubmit)="crearUsuario()">
+            <ion-input class="campo" fill="outline" label="Nombre completo" labelPlacement="stacked"
+              type="text" [(ngModel)]="nuevoUsuario.nombre" name="nombreNuevo" placeholder="Pablo Hernández">
+            </ion-input>
+            <ion-input class="campo" fill="outline" label="Correo electrónico" labelPlacement="stacked"
+              type="email" inputmode="email" autocomplete="off"
+              [(ngModel)]="nuevoUsuario.correo" name="correoNuevo" placeholder="pablo@utparking.mx">
+            </ion-input>
+            <ion-input class="campo" fill="outline" label="Contraseña temporal" labelPlacement="stacked"
+              type="password" autocomplete="new-password" helperText="8+ caracteres con letras y números. Entrégala en persona; deberá cambiarla al entrar."
+              [(ngModel)]="nuevoUsuario.password" name="passwordNuevo">
+              <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+            </ion-input>
+
+            <span class="sub-etiqueta">Rol</span>
+            <ion-segment [(ngModel)]="nuevoUsuario.rol" name="rolNuevo" class="metodo-pago">
+              <ion-segment-button value="operador" layout="icon-start">
+                <ion-icon name="car-outline"></ion-icon>
+                <ion-label>Operador</ion-label>
+              </ion-segment-button>
+              <ion-segment-button value="administrador" layout="icon-start">
+                <ion-icon name="shield-outline"></ion-icon>
+                <ion-label>Administrador</ion-label>
+              </ion-segment-button>
+            </ion-segment>
+
+            <ion-button class="btn-principal" expand="block" type="submit" [disabled]="!nuevoUsuarioValido || creandoUsuario">
+              <ion-icon name="person-add-outline" slot="start"></ion-icon>
+              {{ creandoUsuario ? 'Dando de alta…' : 'Dar de alta' }}
+            </ion-button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <header class="panel-encabezado">
+            <ion-icon name="people-outline" class="panel-icono"></ion-icon>
+            <div>
+              <h2>Personal</h2>
+              <p>{{ usuarios.length }} {{ usuarios.length === 1 ? 'cuenta' : 'cuentas' }}. Desactiva a quien deje de trabajar.</p>
+            </div>
+          </header>
+
+          <ul class="lista-turnos">
+            @for (u of usuarios; track u._id) {
+              <li class="turno-fila" [class.usuario-inactivo]="u.activo === false">
+                <span class="avatar avatar-chico" aria-hidden="true">{{ (u.nombre || '?').charAt(0) | uppercase }}</span>
+                <div class="turno-quien">
+                  <strong>{{ u.nombre }}{{ u._id === usuario?.id ? ' (tú)' : '' }}</strong>
+                  <small>{{ u.correo }}</small>
+                  <span class="fila-etiquetas">
+                    <span class="etiqueta" [class.etiqueta-info]="u.rol === 'administrador'">
+                      {{ u.rol === 'administrador' ? 'Administrador' : 'Operador' }}
+                    </span>
+                    @if (u.activo === false) {
+                      <span class="etiqueta etiqueta-peligro">Desactivado</span>
+                    }
+                    @if (!u.consentimientoDatos?.aceptado) {
+                      <span class="etiqueta etiqueta-llaves">No ha entrado aún</span>
+                    } @else if (u.debeCambiarPassword) {
+                      <span class="etiqueta etiqueta-llaves">Contraseña temporal</span>
+                    }
+                    @if (corteCaja.turno && corteCaja.turno.operador === u._id) {
+                      <span class="etiqueta etiqueta-exito">Tiene la caja</span>
+                    }
+                  </span>
+                </div>
+                @if (u._id !== usuario?.id) {
+                  <div class="acciones-usuario">
+                    @if (u.activo !== false) {
+                      <ion-button size="small" fill="clear" color="medium" (click)="restablecerPassword(u)">
+                        <ion-icon name="key-outline" slot="start"></ion-icon>
+                        Restablecer
+                      </ion-button>
+                    }
+                    <ion-button size="small" fill="outline" [color]="u.activo === false ? 'success' : 'medium'" (click)="cambiarEstadoUsuario(u)">
+                      {{ u.activo === false ? 'Reactivar' : 'Desactivar' }}
+                    </ion-button>
+                  </div>
+                }
+              </li>
+            } @empty {
+              <li class="vacio">
+                <ion-icon name="people-outline"></ion-icon>
+                <p>Aún no hay personal registrado.</p>
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+    }
+
+    <!-- ===================== PESTAÑA: CORTE DE CAJA (por turno) ===================== -->
+    @if (seccionActual === 'corte') {
+      <div class="ocultar-al-imprimir">
+
+        @if (corteCaja.turno) {
+          <!-- Turno abierto -->
+          <section class="turno-banner">
+            <div class="turno-responsable">
+              <span class="avatar" aria-hidden="true">{{ (corteCaja.turno.nombreOperador || '?').charAt(0) | uppercase }}</span>
+              <div>
+                <strong>Caja a cargo de {{ corteCaja.esMio ? 'ti' : corteCaja.turno.nombreOperador }}</strong>
+                <small>Turno abierto desde {{ corteCaja.turno.apertura | date:"EEE d MMM, h:mm a" }} · {{ tiempoDentro({ horaEntrada: corteCaja.turno.apertura }) }}</small>
+              </div>
+            </div>
+            @if (puedoCerrarTurno) {
+              <ion-button class="btn-principal btn-corte" color="warning" (click)="hacerCorte()">
+                <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
+                {{ corteCaja.esMio ? 'Hacer corte y cerrar turno' : 'Cerrar este turno' }}
+              </ion-button>
+            }
+          </section>
+
+          <div class="kpis kpis-corte">
+            <article class="kpi">
+              <div class="kpi-titulo"><ion-icon name="cash-outline"></ion-icon><span>Efectivo en caja</span></div>
+              <div class="kpi-valor"><span class="cifra">{{ corteCaja.resumen?.totalEfectivo | currency:'MXN':'symbol-narrow':'1.0-2' }}</span></div>
+            </article>
+            <article class="kpi">
+              <div class="kpi-titulo"><ion-icon name="swap-horizontal-outline"></ion-icon><span>Transferencias</span></div>
+              <div class="kpi-valor"><span class="cifra">{{ corteCaja.resumen?.totalTransferencia | currency:'MXN':'symbol-narrow':'1.0-2' }}</span></div>
+            </article>
+            <article class="kpi kpi-destacado">
+              <div class="kpi-titulo"><ion-icon name="wallet-outline"></ion-icon><span>Total del turno</span></div>
+              <div class="kpi-valor">
+                <span class="cifra">{{ corteCaja.resumen?.totalIngresos | currency:'MXN':'symbol-narrow':'1.0-2' }}</span>
+                <span class="cifra-total">MXN</span>
+              </div>
+              <p class="kpi-nota">{{ corteCaja.resumen?.cobros || 0 }} cobros, {{ corteCaja.resumen?.boletosPerdidos || 0 }} con boleto perdido</p>
+            </article>
+          </div>
+
+          <div class="rejilla-operacion">
+            <section class="panel">
+              <header class="panel-encabezado">
+                <ion-icon name="receipt-outline" class="panel-icono"></ion-icon>
+                <div>
+                  <h2>Cobros de este turno</h2>
+                  <p>Cada cobro muestra quién lo hizo.</p>
+                </div>
+              </header>
+
+              <ul class="lista-vehiculos">
+                @for (h of corteCaja.cobros; track h._id) {
+                  <li class="vehiculo">
+                    <span class="placa">{{ h.placa }}</span>
+                    <div class="vehiculo-info">
+                      <span class="vehiculo-linea">
+                        <strong>{{ h.totalCobrado | currency:'MXN':'symbol-narrow':'1.0-2' }}</strong>
+                        · {{ h.horaSalida | date:"d MMM, h:mm a" }}
+                      </span>
+                      <span class="vehiculo-linea tenue">
+                        {{ h.folio }} · {{ h.tiempoMinutos }} min
+                        @if (h.boletoPerdido) {
+                          <span class="etiqueta etiqueta-peligro">Boleto perdido</span>
+                        }
+                      </span>
+                      <span class="vehiculo-linea">
+                        <span class="etiqueta etiqueta-persona"><ion-icon name="person-outline"></ion-icon>Cobró: {{ h.nombreCobradoPor || 'Sin registro' }}</span>
+                      </span>
+                    </div>
+                    <div class="acciones-cobro">
+                      <span class="etiqueta" [class.etiqueta-exito]="h.metodoPago === 'Efectivo'" [class.etiqueta-info]="h.metodoPago !== 'Efectivo'">
+                        {{ h.metodoPago }}
+                      </span>
+                      @if (h.tieneComprobante) {
+                        <ion-button size="small" fill="clear" (click)="verComprobante(h)">
+                          <ion-icon name="image-outline" slot="start"></ion-icon>
+                          Ver
+                        </ion-button>
+                      }
+                    </div>
+                  </li>
+                } @empty {
+                  <li class="vacio">
+                    <ion-icon name="receipt-outline"></ion-icon>
+                    <p>Todavía no hay cobros en este turno.</p>
+                  </li>
+                }
+              </ul>
+            </section>
+
+            <div class="columna">
+              <section class="panel">
+                <header class="panel-encabezado">
+                  <ion-icon name="logo-whatsapp" class="panel-icono icono-exito"></ion-icon>
+                  <div>
+                    <h2>Compartir avance del turno</h2>
+                    <p>Envía el corte parcial por WhatsApp. Al cerrar el turno se ofrece enviar el corte final.</p>
+                  </div>
+                </header>
+                <ion-button class="btn-principal btn-whatsapp" expand="block" color="success" (click)="enviarCorteWhatsApp()">
+                  <ion-icon name="logo-whatsapp" slot="start"></ion-icon>
+                  Enviar por WhatsApp
+                </ion-button>
+              </section>
+
+              @if (comprobanteEnVista) {
+                <section class="panel visor">
+                  <header class="panel-encabezado">
+                    <ion-icon name="image-outline" class="panel-icono"></ion-icon>
+                    <div><h2>Comprobante de transferencia</h2></div>
+                  </header>
+                  <img [src]="comprobanteEnVista" alt="Comprobante de transferencia" />
+                  <ion-button expand="block" fill="clear" color="medium" (click)="comprobanteEnVista = null">
+                    Cerrar
+                  </ion-button>
+                </section>
+              }
+            </div>
+          </div>
+        } @else {
+          <!-- Sin turno abierto -->
+          <section class="panel vacio-turno">
+            <ion-icon name="lock-open-outline"></ion-icon>
+            <h2>No hay un turno abierto</h2>
+            <p>
+              {{ usuario?.rol === 'administrador'
+                ? 'La caja está libre. El siguiente operador que inicie sesión abrirá su turno. Si cobras ahora, el turno quedará a tu nombre.'
+                : 'Inicia tu turno para hacerte responsable de la caja.' }}
+            </p>
+            <ion-button class="btn-principal" (click)="iniciarTurno()">
+              <ion-icon name="play-circle-outline" slot="start"></ion-icon>
+              Iniciar turno a mi nombre
+            </ion-button>
+          </section>
+        }
+
+        <!-- Historial de turnos (administrador) -->
+        @if (usuario?.rol === 'administrador') {
+          <section class="panel historial">
+            <header class="panel-encabezado">
+              <ion-icon name="time-outline" class="panel-icono"></ion-icon>
+              <div>
+                <h2>Historial de turnos</h2>
+                <p>Toca un turno para ver su corte completo.</p>
+              </div>
+            </header>
+
+            <ul class="lista-turnos">
+              @for (t of turnos; track t._id) {
+                <li class="turno-fila turno-clic" [class.turno-abierto]="t.estado === 'abierto'"
+                  tabindex="0" role="button" [attr.aria-label]="'Ver detalle del turno de ' + t.nombreOperador"
+                  (click)="abrirDetalleTurno(t)" (keydown.enter)="abrirDetalleTurno(t)">
+                  <div class="turno-quien">
+                    <strong>{{ t.nombreOperador }}</strong>
+                    <small>
+                      {{ t.apertura | date:"EEE d MMM, h:mm a" }} –
+                      {{ t.cierre ? (t.cierre | date:"EEE d MMM, h:mm a") : 'en curso' }}
+                    </small>
+                    @if (t.nombreCerradoPor && t.nombreCerradoPor !== t.nombreOperador) {
+                      <span class="etiqueta etiqueta-llaves">Cerrado por {{ t.nombreCerradoPor }}</span>
+                    }
+                    @if (t.notasCierre) {
+                      <small class="turno-notas">“{{ t.notasCierre }}”</small>
+                    }
+                  </div>
+                  <div class="turno-cifras">
+                    <strong>{{ t.resumen?.totalIngresos | currency:'MXN':'symbol-narrow':'1.0-2' }}</strong>
+                    <small>{{ t.resumen?.cobros || 0 }} cobros</small>
+                    @if (t.estado === 'abierto') {
+                      <span class="etiqueta etiqueta-info">Abierto</span>
+                    } @else if (t.diferencia !== null && t.diferencia !== undefined) {
+                      <span class="etiqueta"
+                        [class.etiqueta-exito]="t.diferencia === 0"
+                        [class.etiqueta-llaves]="t.diferencia > 0"
+                        [class.etiqueta-peligro]="t.diferencia < 0">
+                        {{ t.diferencia === 0 ? 'Cuadra' : (t.diferencia > 0 ? 'Sobrante ' : 'Faltante ') + ((t.diferencia < 0 ? -t.diferencia : t.diferencia) | currency:'MXN':'symbol-narrow':'1.0-2') }}
+                      </span>
+                    } @else {
+                      <span class="etiqueta">Sin conteo</span>
+                    }
+                  </div>
+                  <ion-icon name="chevron-forward" class="turno-flecha" aria-hidden="true"></ion-icon>
+                </li>
+              } @empty {
+                <li class="vacio">
+                  <ion-icon name="time-outline"></ion-icon>
+                  <p>Aún no hay turnos registrados.</p>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    }
+
+    <!-- ===================== PESTAÑA: SERVICIOS ===================== -->
+    @if (seccionActual === 'apis') {
+      <div class="rejilla-operacion ocultar-al-imprimir">
+        <section class="panel">
+          <header class="panel-encabezado">
+            <ion-icon name="location-outline" class="panel-icono"></ion-icon>
+            <div>
+              <h2>Ubicación</h2>
+              <p>Venustiano Carranza 309, Zona Centro, Aguascalientes.</p>
+            </div>
+          </header>
+          <iframe
+            class="mapa"
+            [src]="mapaUrlSegura"
+            title="Mapa del estacionamiento"
+            allowfullscreen=""
+            loading="lazy">
+          </iframe>
+        </section>
+
+        <section class="panel">
+          <header class="panel-encabezado">
+            <ion-icon name="cloud-outline" class="panel-icono"></ion-icon>
+            <div>
+              <h2>Servicios conectados</h2>
+              <p>Servicios en la nube y APIs que usa la app.</p>
+            </div>
+          </header>
+          <ul class="lista-simple servicios">
+            <li>
+              <span class="punto punto-ok"></span>
+              <div>
+                <strong>MongoDB Atlas</strong>
+                <small>Usuarios, tarifas, vehículos y cortes de caja.</small>
+              </div>
+            </li>
+            <li>
+              <span class="punto punto-ok"></span>
+              <div>
+                <strong>Comprobantes de pago</strong>
+                <small>Fotos comprimidas ligadas a cada ticket.</small>
+              </div>
+            </li>
+            <li>
+              <span class="punto" [class.punto-ok]="climaActual"></span>
+              <div>
+                <strong>Open-Meteo</strong>
+                <small>Clima en tiempo real{{ climaActual ? ': ' + climaActual.temperature + '°C' : '' }}.</small>
+              </div>
+            </li>
+            <li>
+              <span class="punto punto-ok"></span>
+              <div>
+                <strong>Google Maps</strong>
+                <small>Ubicación del estacionamiento.</small>
+              </div>
+            </li>
+            <li>
+              <span class="punto punto-ok"></span>
+              <div>
+                <strong>QuickChart QR</strong>
+                <small>Código QR de cada boleto.</small>
+              </div>
+            </li>
+            <li>
+              <span class="punto punto-ok"></span>
+              <div>
+                <strong>WhatsApp</strong>
+                <small>Envío del corte de caja.</small>
+              </div>
+            </li>
+          </ul>
+        </section>
+      </div>
+    }
+
+  </div>
+  <!-- ===================== DETALLE DE TURNO (administrador) ===================== -->
+  <ion-modal class="modal-ut modal-ut-ancho" [isOpen]="!!turnoDetalle" (didDismiss)="cerrarDetalleTurno()">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Corte de caja</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="cerrarDetalleTurno()" aria-label="Cerrar">
+              <ion-icon name="close" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="ion-padding detalle">
+        @if (turnoDetalle) {
+          <div class="detalle-contenedor">
+            <!-- Quién y cuándo -->
+            <section class="detalle-cabecera">
+              <span class="avatar" aria-hidden="true">{{ (turnoDetalle.nombreOperador || '?').charAt(0) | uppercase }}</span>
+              <div class="detalle-quien">
+                <h2>{{ turnoDetalle.nombreOperador }}</h2>
+                <p>
+                  {{ turnoDetalle.apertura | date:"EEEE d 'de' MMMM, h:mm a" }}
+                  → {{ turnoDetalle.cierre ? (turnoDetalle.cierre | date:"h:mm a") : 'en curso' }}
+                  @if (turnoDetalle.cierre && (turnoDetalle.cierre | date:'yMd') !== (turnoDetalle.apertura | date:'yMd')) {
+                    ({{ turnoDetalle.cierre | date:"EEE d MMM" }})
+                  }
+                </p>
+                <p class="tenue">Duración: {{ duracion(turnoDetalle.apertura, turnoDetalle.cierre) }}</p>
+              </div>
+              <span class="etiqueta" [class.etiqueta-info]="turnoDetalle.estado === 'abierto'">
+                {{ turnoDetalle.estado === 'abierto' ? 'Turno abierto' : 'Turno cerrado' }}
+              </span>
+            </section>
+
+            <!-- Cuadre de efectivo -->
+            <section class="cuadre">
+              <div class="cuadre-celda">
+                <span>Efectivo esperado</span>
+                <strong>{{ turnoDetalle.resumen?.totalEfectivo | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+              </div>
+              <div class="cuadre-celda">
+                <span>Efectivo contado</span>
+                <strong>{{ turnoDetalle.efectivoContado !== null && turnoDetalle.efectivoContado !== undefined ? (turnoDetalle.efectivoContado | currency:'MXN':'symbol-narrow':'1.2-2') : 'Sin conteo' }}</strong>
+              </div>
+              <div class="cuadre-celda"
+                [class.cuadre-ok]="turnoDetalle.diferencia === 0"
+                [class.cuadre-sobra]="turnoDetalle.diferencia > 0"
+                [class.cuadre-falta]="turnoDetalle.diferencia < 0">
+                <span>Diferencia</span>
+                <strong>
+                  @if (turnoDetalle.diferencia === null || turnoDetalle.diferencia === undefined) {
+                    —
+                  } @else if (turnoDetalle.diferencia === 0) {
+                    Cuadra
+                  } @else {
+                    {{ turnoDetalle.diferencia > 0 ? 'Sobran' : 'Faltan' }}
+                    {{ (turnoDetalle.diferencia < 0 ? -turnoDetalle.diferencia : turnoDetalle.diferencia) | currency:'MXN':'symbol-narrow':'1.2-2' }}
+                  }
+                </strong>
+              </div>
+            </section>
+
+            <!-- Totales -->
+            <section class="detalle-totales">
+              <div><span>Transferencias</span><strong>{{ turnoDetalle.resumen?.totalTransferencia | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong></div>
+              <div><span>Cobros</span><strong>{{ turnoDetalle.resumen?.cobros || 0 }}</strong></div>
+              <div><span>Boletos perdidos</span><strong>{{ turnoDetalle.resumen?.boletosPerdidos || 0 }}</strong></div>
+              <div class="detalle-total"><span>Total del turno</span><strong>{{ turnoDetalle.resumen?.totalIngresos | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong></div>
+            </section>
+
+            @if (turnoDetalle.nombreCerradoPor || turnoDetalle.notasCierre) {
+              <section class="detalle-cierre">
+                @if (turnoDetalle.nombreCerradoPor) {
+                  <p>
+                    <ion-icon name="lock-closed-outline"></ion-icon>
+                    Cerrado por <strong>{{ turnoDetalle.nombreCerradoPor }}</strong>
+                    @if (turnoDetalle.nombreCerradoPor !== turnoDetalle.nombreOperador) {
+                      <span class="etiqueta etiqueta-llaves">Cierre por administrador</span>
+                    }
+                  </p>
+                }
+                @if (turnoDetalle.notasCierre) {
+                  <p class="detalle-notas">“{{ turnoDetalle.notasCierre }}”</p>
+                }
+              </section>
+            }
+
+            <!-- Quién cobró -->
+            @if (cobrosPorPersona.length > 1) {
+              <section class="detalle-bloque">
+                <h3>Cobros por persona</h3>
+                <ul class="lista-simple">
+                  @for (p of cobrosPorPersona; track p.nombre) {
+                    <li>
+                      <div><strong>{{ p.nombre }}</strong><small>{{ p.cobros }} {{ p.cobros === 1 ? 'cobro' : 'cobros' }}</small></div>
+                      <span class="precio">{{ p.total | currency:'MXN':'symbol-narrow':'1.2-2' }}</span>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            <!-- Cobros -->
+            <section class="detalle-bloque">
+              <h3>Cobros del turno</h3>
+              @if (cargandoDetalle) {
+                <div class="vacio"><ion-spinner name="crescent"></ion-spinner></div>
+              } @else {
+                <div class="tabla-cobros" role="table" aria-label="Cobros del turno">
+                  <div class="tabla-fila tabla-encabezado" role="row">
+                    <span role="columnheader">Vehículo</span>
+                    <span role="columnheader">Entrada → salida</span>
+                    <span role="columnheader">Tarifa</span>
+                    <span role="columnheader">Pago</span>
+                    <span role="columnheader" class="derecha">Total</span>
+                  </div>
+                  @for (c of cobrosDetalle; track c._id) {
+                    <div class="tabla-fila" role="row">
+                      <span role="cell" class="celda-vehiculo">
+                        <span class="placa">{{ c.placa }}</span>
+                        <small>{{ c.folio }} · {{ c.tipoVehiculo }}</small>
+                      </span>
+                      <span role="cell">
+                        {{ c.horaEntrada | date:"d MMM, h:mm a" }} → {{ c.horaSalida | date:"h:mm a" }}
+                        <small>{{ duracion(c.horaEntrada, c.horaSalida) }}</small>
+                      </span>
+                      <span role="cell">
+                        {{ c.tarifaPorHora | currency:'MXN':'symbol-narrow':'1.0-2' }}/h
+                        @if (c.boletoPerdido) {
+                          <small class="texto-peligro">+ boleto perdido</small>
+                        }
+                      </span>
+                      <span role="cell">
+                        <span class="etiqueta" [class.etiqueta-exito]="c.metodoPago === 'Efectivo'" [class.etiqueta-info]="c.metodoPago !== 'Efectivo'">{{ c.metodoPago }}</span>
+                        <small>Cobró: {{ c.nombreCobradoPor || 'Sin registro' }}</small>
+                        @if (c.tieneComprobante) {
+                          <button type="button" class="enlace-mini" (click)="verComprobanteDetalle(c)">Ver comprobante</button>
+                        }
+                      </span>
+                      <span role="cell" class="derecha celda-total">{{ c.totalCobrado | currency:'MXN':'symbol-narrow':'1.2-2' }}</span>
+                    </div>
+                  } @empty {
+                    <div class="vacio">
+                      <ion-icon name="receipt-outline"></ion-icon>
+                      <p>En este turno no hubo cobros.</p>
+                    </div>
+                  }
+                </div>
+              }
+            </section>
+
+            @if (comprobanteDetalle) {
+              <section class="detalle-bloque visor">
+                <h3>Comprobante de transferencia</h3>
+                <img [src]="comprobanteDetalle" alt="Comprobante de transferencia" />
+                <ion-button expand="block" fill="clear" color="medium" (click)="comprobanteDetalle = null">Ocultar comprobante</ion-button>
+              </section>
+            }
+
+            <ion-button class="btn-principal btn-whatsapp" expand="block" color="success" (click)="enviarCorteWhatsApp(turnoDetalle)">
+              <ion-icon name="logo-whatsapp" slot="start"></ion-icon>
+              Enviar este corte por WhatsApp
+            </ion-button>
+          </div>
+        }
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+  <!-- ===================== CAMBIAR CONTRASEÑA ===================== -->
+  <ion-modal class="modal-ut" [isOpen]="modalPassword" (didDismiss)="modalPassword = false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Cambiar contraseña</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="modalPassword = false" aria-label="Cerrar">
+              <ion-icon name="close" slot="icon-only"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <app-cambiar-password
+          (listo)="passwordCambiada()"
+          (cancelar)="modalPassword = false">
+        </app-cambiar-password>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

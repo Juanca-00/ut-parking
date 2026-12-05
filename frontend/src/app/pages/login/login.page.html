@@ -1,0 +1,130 @@
+<ion-content>
+  <div class="acceso">
+    <!-- Panel de marca (escritorio) -->
+    <aside class="marca-panel" aria-hidden="true">
+      <img class="marca-panel-logo" src="assets/icon/logo-ut-parking.svg" alt="" />
+      <div>
+        <h1>UT Parking</h1>
+        <p>Entradas, cobros y cortes de caja de la caseta, en un solo lugar.</p>
+      </div>
+      <span class="marca-panel-pie">Zona Centro, Aguascalientes</span>
+    </aside>
+
+    <!-- Formulario -->
+    <main class="formulario-lado">
+      <div class="tarjeta">
+        <header class="encabezado">
+          <img class="encabezado-logo" src="assets/icon/logo-ut-parking.svg" alt="UT Parking" />
+          <div>
+            <h2>Iniciar sesión</h2>
+            <p>Entra con la cuenta que te dio el administrador.</p>
+          </div>
+        </header>
+
+        @if (requiereConfiguracionInicial) {
+          <div class="aviso-inicial" role="status">
+            <ion-icon name="construct-outline"></ion-icon>
+            <span>Todavía no hay un administrador. Crea la primera cuenta para empezar a usar el sistema.</span>
+          </div>
+        }
+
+        <form class="campos" (ngSubmit)="iniciarSesion()">
+          <ion-input
+            class="campo"
+            fill="outline"
+            label="Correo electrónico"
+            labelPlacement="stacked"
+            type="email"
+            inputmode="email"
+            autocomplete="username"
+            [(ngModel)]="credenciales.correo"
+            name="correo"
+            placeholder="usuario@utparking.mx"
+            required>
+          </ion-input>
+
+          <ion-input
+            class="campo"
+            fill="outline"
+            label="Contraseña"
+            labelPlacement="stacked"
+            type="password"
+            autocomplete="current-password"
+            [(ngModel)]="credenciales.password"
+            name="password"
+            placeholder="Tu contraseña"
+            required>
+            <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+          </ion-input>
+
+          <ion-button
+            class="btn-principal"
+            expand="block"
+            type="submit"
+            [disabled]="!credenciales.correo || !credenciales.password || cargando">
+            @if (cargando) {
+              <ion-spinner name="crescent" slot="start"></ion-spinner>
+              Verificando…
+            } @else {
+              <ion-icon name="log-in-outline" slot="start"></ion-icon>
+              Entrar
+            }
+          </ion-button>
+        </form>
+
+        @if (requiereConfiguracionInicial) {
+          <ion-button class="enlace" fill="clear" routerLink="/registro">
+            <ion-icon name="person-add-outline" slot="start"></ion-icon>
+            Crear la cuenta del administrador
+          </ion-button>
+        } @else {
+          <p class="nota">Las cuentas las crea el administrador. Si olvidaste tu contraseña o no puedes entrar, pídele ayuda.</p>
+        }
+      </div>
+    </main>
+  </div>
+
+  <!-- Aviso de privacidad: primer inicio de sesión de un usuario dado de alta por el administrador -->
+  <ion-modal class="modal-ut" [isOpen]="modalConsentimiento" [backdropDismiss]="false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Antes de empezar</ion-title>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding modal-contenido">
+        <p class="modal-intro">
+          Es tu primer inicio de sesión. Lee y acepta el aviso de privacidad para continuar.
+        </p>
+        <app-aviso-privacidad></app-aviso-privacidad>
+      </ion-content>
+      <ion-footer class="modal-pie">
+        <ion-button class="btn-principal" expand="block" (click)="aceptarConsentimiento()" [disabled]="cargando">
+          <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
+          Acepto el aviso de privacidad
+        </ion-button>
+        <ion-button expand="block" fill="clear" color="medium" (click)="rechazarConsentimiento()">
+          No acepto, salir
+        </ion-button>
+      </ion-footer>
+    </ng-template>
+  </ion-modal>
+  <!-- Cambio obligatorio de contraseña temporal -->
+  <ion-modal class="modal-ut" [isOpen]="modalPasswordObligatoria" [backdropDismiss]="false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Crea tu contraseña</ion-title>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding modal-contenido">
+        <app-cambiar-password
+          [obligatorio]="true"
+          [passwordActualConocida]="passwordTemporal"
+          (listo)="passwordObligatoriaCambiada()"
+          (cancelar)="salirSinCambiarPassword()">
+        </app-cambiar-password>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

@@ -1,0 +1,250 @@
+/* Estilos compartidos de las pantallas de acceso (login y configuración inicial) */
+
+:host {
+  --ut-asfalto: #16191f;
+  --ut-superficie: #1f232b;
+  --ut-campo: #12151a;
+  --ut-linea: rgba(196, 207, 224, 0.12);
+  --ut-linea-fuerte: rgba(196, 207, 224, 0.22);
+  --ut-texto: #eef1f6;
+  --ut-tenue: #98a2b3;
+  --ut-azul: #2f6fed;
+  --ut-ambar: #f2b134;
+  font-family: 'Barlow', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ut-texto);
+}
+
+ion-content {
+  --background: var(--ut-asfalto);
+}
+
+.acceso {
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 992px) {
+  .acceso {
+    grid-template-columns: minmax(380px, 1fr) minmax(440px, 560px);
+  }
+}
+
+/* Panel de marca: cajones de estacionamiento pintados en el asfalto */
+.marca-panel {
+  display: none;
+  position: relative;
+  overflow: hidden;
+  padding: 56px;
+  background-color: #1a1e25;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 118px, rgba(255, 255, 255, 0.07) 118px 122px),
+    linear-gradient(180deg, transparent 0 62%, rgba(255, 255, 255, 0.07) 62% calc(62% + 4px), transparent calc(62% + 4px));
+  border-right: 1px solid var(--ut-linea);
+}
+
+@media (min-width: 992px) {
+  .marca-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+}
+
+.marca-panel-logo {
+  width: 64px;
+  height: 64px;
+}
+
+.marca-panel h1 {
+  margin: 0;
+  max-width: 14ch;
+  font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+  font-weight: 700;
+  font-size: clamp(2.8rem, 4.5vw, 4.2rem);
+  line-height: 1;
+  letter-spacing: -0.005em;
+}
+
+.marca-panel p {
+  margin: 16px 0 0;
+  max-width: 42ch;
+  color: var(--ut-tenue);
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.marca-panel-pie {
+  color: var(--ut-tenue);
+  font-size: 0.9rem;
+}
+
+/* Columna del formulario */
+.formulario-lado {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(32px + var(--ion-safe-area-top, 0px)) 20px calc(32px + var(--ion-safe-area-bottom, 0px));
+}
+
+.tarjeta {
+  width: 100%;
+  max-width: 420px;
+}
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.encabezado-logo {
+  width: 56px;
+  height: 56px;
+}
+
+@media (min-width: 992px) {
+  .encabezado-logo {
+    display: none;
+  }
+}
+
+.encabezado h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.encabezado p {
+  margin: 4px 0 0;
+  color: var(--ut-tenue);
+  line-height: 1.45;
+}
+
+.campos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+ion-input.campo,
+ion-select.campo {
+  --background: var(--ut-campo);
+  --color: var(--ut-texto);
+  --placeholder-color: #6b7486;
+  --placeholder-opacity: 1;
+  --border-color: var(--ut-linea-fuerte);
+  --border-radius: 10px;
+  --highlight-color-focused: var(--ut-azul);
+  --highlight-color-valid: var(--ut-linea-fuerte);
+  --padding-start: 14px;
+  --padding-end: 14px;
+  font-size: 1rem;
+}
+
+/* Al enfocar, Ionic pinta el borde con --highlight-color-focused (sin anillo extra) */
+
+.btn-principal {
+  --border-radius: 12px;
+  --box-shadow: 0 10px 24px -12px rgba(47, 111, 237, 0.85);
+  min-height: 52px;
+  margin-top: 10px;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
+  transition: transform 0.12s ease, filter 0.12s ease;
+
+  &:hover:not(.button-disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.08);
+  }
+}
+
+.nota {
+  margin: 22px 0 0;
+  color: var(--ut-tenue);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.enlace {
+  --color: #8fb0f7;
+  text-transform: none;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin: 8px 0 0;
+}
+
+.aviso-inicial {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(242, 177, 52, 0.1);
+  border: 1px solid rgba(242, 177, 52, 0.35);
+  color: #f0dcb3;
+  font-size: 0.9rem;
+  line-height: 1.45;
+
+  ion-icon {
+    flex: 0 0 auto;
+    font-size: 1.2rem;
+    color: var(--ut-ambar);
+    margin-top: 1px;
+  }
+}
+
+.consentimiento {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--ut-campo);
+  border: 1px solid var(--ut-linea-fuerte);
+
+  ion-checkbox {
+    --checkbox-background-checked: var(--ut-azul);
+    --border-color-checked: var(--ut-azul);
+    width: 100%;
+  }
+
+  span {
+    white-space: normal;
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+
+  a {
+    color: #8fb0f7;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+/* Modal del aviso (el fondo y tamaño vienen de ion-modal.modal-ut en global.scss) */
+.modal-contenido {
+  --padding-top: 24px;
+  --padding-bottom: 24px;
+}
+
+.modal-intro {
+  max-width: 62ch;
+  margin: 0 auto 18px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(47, 111, 237, 0.12);
+  color: #cfdcfb;
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+.modal-pie {
+  padding: 14px 20px calc(14px + var(--ion-safe-area-bottom, 0px));
+  background: var(--ut-superficie);
+  border-top: 1px solid var(--ut-linea);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
