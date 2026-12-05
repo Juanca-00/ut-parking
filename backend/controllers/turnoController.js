@@ -87,11 +87,15 @@ async function calcularResumen(turnoId) {
 /** Cobros de un turno SIN la foto (las fotos se piden aparte, bajo demanda). */
 async function listarCobros(turnoId) {
   const cobros = await Ticket.find({ turno: turnoId, estado: 'pagado' })
-    .select('-comprobanteUrl')
+    .select('-comprobanteUrl -comprobanteId -comprobanteFormato')
     .sort({ horaSalida: -1 })
     .lean();
   // Marcar cuáles tienen comprobante sin enviar la imagen
-  const conFoto = await Ticket.find({ turno: turnoId, estado: 'pagado', comprobanteUrl: { $nin: [null, ''] } })
+  const conFoto = await Ticket.find({
+    turno: turnoId,
+    estado: 'pagado',
+    $or: [{ comprobanteUrl: { $nin: [null, ''] } }, { comprobanteId: { $nin: [null, ''] } }]
+  })
     .select('_id').lean();
   const idsConFoto = new Set(conFoto.map(t => String(t._id)));
   return cobros.map(t => ({ ...t, tieneComprobante: idsConFoto.has(String(t._id)) }));

@@ -51,9 +51,19 @@ const TicketSchema = new mongoose.Schema({
     enum: ['Pendiente', 'Efectivo', 'Transferencia'],
     default: 'Pendiente'
   },
+  // Foto en Cloudinary (privada): identificador y formato. Ver services/almacenamiento.js
+  comprobanteId: {
+    type: String,
+    default: null
+  },
+  comprobanteFormato: {
+    type: String,
+    default: null
+  },
+  // Respaldo / registros antiguos: imagen guardada directamente en la base de datos (data URL)
   comprobanteUrl: {
     type: String,
-    default: null // Aquí se guardará la URL del Servicio en la Nube (Cloudinary)
+    default: null
   },
   totalCobrado: {
     type: Number,

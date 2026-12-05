@@ -1,6 +1,7 @@
 const Ticket = require('../models/Ticket');
 const CatalogoTarifa = require('../models/CatalogoTarifa');
 const { turnoParaOperar, ErrorCaja } = require('./turnoController');
+const { validarImagen, guardarComprobante, enlaceComprobante } = require('../services/almacenamiento');
 
 // Responde errores de caja (409 caja ocupada) con su mensaje y código
 const responderErrorCaja = (res, error) =>
@@ -192,7 +193,7 @@ exports.registrarEntrada = async (req, res) => {
 // Catálogo de Vehículos Activos
 exports.obtenerActivos = async (req, res) => {
   try {
-    const activos = await Ticket.find({ estado: 'activo' }).sort({ horaEntrada: -1 });
+    const activos = await Ticket.find({ estado: 'activo' }).select('-comprobanteUrl').sort({ horaEntrada: -1 });
     res.json(activos);
   } catch (error) {
     res.status(500).json({ mensaje: 'Error al consultar vehículos activos.' });
@@ -223,6 +224,10 @@ exports.registrarSalida = async (req, res) => {
         mensaje: 'Operación rechazada: Para pagos mediante transferencia es obligatorio capturar y adjuntar la fotografía del comprobante al ticket.'
       });
     }
+    if (comprobanteUrl) {
+      const errorFoto = validarImagen(comprobanteUrl);
+      if (errorFoto) return res.status(400).json({ mensaje: errorFoto });
+    }
 
     // Caja: el cobro se liga al turno abierto (409 si la caja es de otro operador)
     const turno = await turnoParaOperar(req.usuario);
@@ -247,7 +252,19 @@ exports.registrarSalida = async (req, res) => {
     ticket.tiempoMinutos = minutosTranscurridos;
     ticket.boletoPerdido = Boolean(boletoPerdido);
     ticket.metodoPago = metodo;
-    ticket.comprobanteUrl = comprobanteUrl || null;
+    // Subir la foto ANTES de guardar el cobro: si falla, el cobro no se registra y se puede reintentar
+    if (comprobanteUrl) {
+      try {
+        Object.assign(ticket, await guardarComprobante(comprobanteUrl, ticket.folio));
+      } catch (errorSubida) {
+        console.error('Error al subir comprobante:', errorSubida.message || errorSubida);
+        return res.status(502).json({
+          mensaje: 'No se pudo guardar la foto del comprobante (sin conexión con el almacenamiento). El cobro NO se registró; intenta de nuevo.'
+        });
+      }
+    } else {
+      ticket.comprobanteUrl = null;
+    }
     ticket.totalCobrado = total;
     ticket.estado = 'pagado';
 
@@ -278,14 +295,16 @@ exports.obtenerComprobante = async (req, res) => {
     return res.status(400).json({ mensaje: 'Identificador de ticket no válido.' });
   }
   try {
-    const ticket = await Ticket.findById(req.params.id).select('comprobanteUrl cobradoPor turno').lean();
-    if (!ticket || !ticket.comprobanteUrl) {
+    const ticket = await Ticket.findById(req.params.id).select('comprobanteUrl comprobanteId comprobanteFormato cobradoPor turno').lean();
+    if (!ticket || (!ticket.comprobanteUrl && !ticket.comprobanteId)) {
       return res.status(404).json({ mensaje: 'Este ticket no tiene comprobante.' });
     }
     if (req.usuario.rol !== 'administrador' && String(ticket.cobradoPor) !== String(req.usuario.id)) {
       return res.status(403).json({ mensaje: 'Solo puedes ver comprobantes de tus propios cobros.' });
     }
-    res.json({ comprobanteUrl: ticket.comprobanteUrl });
+    const enlace = enlaceComprobante(ticket);
+    if (!enlace) return res.status(503).json({ mensaje: 'El almacenamiento de fotos no está configurado en el servidor.' });
+    res.json({ comprobanteUrl: enlace });
   } catch (error) {
     res.status(500).json({ mensaje: 'Error al obtener el comprobante.' });
   }
