@@ -535,7 +535,7 @@
 
           <ul class="lista-turnos">
             @for (u of usuarios; track u._id) {
-              <li class="turno-fila" [class.usuario-inactivo]="u.activo === false">
+              <li class="turno-fila fila-usuario" [class.usuario-inactivo]="u.activo === false">
                 <span class="avatar avatar-chico" aria-hidden="true">{{ (u.nombre || '?').charAt(0) | uppercase }}</span>
                 <div class="turno-quien">
                   <strong>{{ u.nombre }}{{ u._id === usuario?.id ? ' (tú)' : '' }}</strong>

@@ -39,6 +39,10 @@ export class CambiarPasswordComponent {
 
   guardar() {
     if (!this.valido || this.guardando) return;
+    if (!this.authService.obtenerToken()) {
+      this.error = 'Tu sesión se cerró. Vuelve a iniciar sesión para cambiar la contraseña.';
+      return;
+    }
     this.guardando = true;
     this.error = '';
     this.authService.cambiarPassword({ passwordActual: this.actual, passwordNueva: this.datos.nueva }).subscribe({
