@@ -72,6 +72,13 @@
           </ion-button>
         </form>
 
+        @if (lento) {
+          <p class="aviso-inicial" role="status">
+            <ion-icon name="cloud-outline"></ion-icon>
+            <span>Conectando con el servidor… La primera conexión después de un rato sin uso puede tardar hasta un minuto. No cierres la app.</span>
+          </p>
+        }
+
         @if (requiereConfiguracionInicial) {
           <ion-button class="enlace" fill="clear" routerLink="/registro">
             <ion-icon name="person-add-outline" slot="start"></ion-icon>
@@ -103,7 +110,10 @@
           <ion-icon name="checkmark-circle-outline" slot="start"></ion-icon>
           Acepto el aviso de privacidad
         </ion-button>
-        <ion-button expand="block" fill="clear" color="medium" (click)="rechazarConsentimiento()">
+        @if (lento) {
+          <p class="modal-intro">Registrando tu aceptación… el servidor puede tardar unos segundos.</p>
+        }
+        <ion-button expand="block" fill="clear" color="medium" (click)="rechazarConsentimiento()" [disabled]="cargando">
           No acepto, salir
         </ion-button>
       </ion-footer>

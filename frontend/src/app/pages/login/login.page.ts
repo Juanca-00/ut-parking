@@ -16,6 +16,8 @@ export class LoginPage {
   };
 
   cargando = false;
+  lento = false; // el servidor tarda: probablemente está "despertando" (plan gratuito de Render)
+  private temporizadorLento: ReturnType<typeof setTimeout> | null = null;
   requiereConfiguracionInicial = false;
   modalConsentimiento = false;
   modalPasswordObligatoria = false;
@@ -36,11 +38,25 @@ export class LoginPage {
     });
   }
 
-  iniciarSesion() {
+  private empezarEspera() {
     this.cargando = true;
+    this.lento = false;
+    if (this.temporizadorLento) clearTimeout(this.temporizadorLento);
+    this.temporizadorLento = setTimeout(() => (this.lento = true), 3000);
+  }
+
+  private terminarEspera() {
+    this.cargando = false;
+    this.lento = false;
+    if (this.temporizadorLento) clearTimeout(this.temporizadorLento);
+  }
+
+  iniciarSesion() {
+    if (this.cargando) return;
+    this.empezarEspera();
     this.authService.login(this.credenciales).subscribe({
       next: async (res) => {
-        this.cargando = false;
+        this.terminarEspera();
         this.nombreUsuario = res.usuario.nombre;
         this.debeCambiarPassword = !!res.debeCambiarPassword;
         this.passwordTemporal = this.credenciales.password;
@@ -51,7 +67,7 @@ export class LoginPage {
         await this.continuar();
       },
       error: async (err) => {
-        this.cargando = false;
+        this.terminarEspera();
         const alert = await this.alertCtrl.create({
           header: err.error?.codigo === 'CAJA_OCUPADA' ? 'Caja ocupada' : 'No se pudo iniciar sesión',
           message: err.error?.mensaje || 'Correo o contraseña incorrectos.',
@@ -63,15 +79,16 @@ export class LoginPage {
   }
 
   aceptarConsentimiento() {
-    this.cargando = true;
+    if (this.cargando) return;
+    this.empezarEspera();
     this.authService.aceptarConsentimiento().subscribe({
       next: async () => {
-        this.cargando = false;
+        this.terminarEspera();
         this.modalConsentimiento = false;
         await this.continuar();
       },
       error: async (err) => {
-        this.cargando = false;
+        this.terminarEspera();
         this.modalConsentimiento = false;
         this.authService.cerrarSesion();
         const alert = await this.alertCtrl.create({
@@ -85,6 +102,7 @@ export class LoginPage {
   }
 
   rechazarConsentimiento() {
+    if (this.cargando) return; // no cerrar la sesión mientras se registra la aceptación
     this.modalConsentimiento = false;
     this.authService.cerrarSesion();
     this.mostrarToast('Sin aceptar el aviso de privacidad no es posible usar el sistema.', 'medium');
