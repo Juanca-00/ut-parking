@@ -338,3 +338,7 @@ exports.restablecerPassword = async (req, res) => {
     res.status(500).json({ mensaje: 'Error al restablecer la contraseña.' });
   }
 };
+
+
+// Exportado para pruebas automatizadas
+exports.passwordValida = passwordValida;

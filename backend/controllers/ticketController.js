@@ -2,6 +2,7 @@ const Ticket = require('../models/Ticket');
 const CatalogoTarifa = require('../models/CatalogoTarifa');
 const { turnoParaOperar, ErrorCaja } = require('./turnoController');
 const { validarImagen, guardarComprobante, enlaceComprobante } = require('../services/almacenamiento');
+const { calcularCobro } = require('../services/tarifas');
 
 // Responde errores de caja (409 caja ocupada) con su mensaje y código
 const responderErrorCaja = (res, error) =>
@@ -233,20 +234,17 @@ exports.registrarSalida = async (req, res) => {
     const turno = await turnoParaOperar(req.usuario);
 
     const catalogo = await CatalogoTarifa.findOne();
-    const multaBoleto = catalogo ? catalogo.costoBoletoPerdido : 150;
+    const ahora = new Date();
     // Se respeta la tarifa vigente AL MOMENTO DE LA ENTRADA (guardada en el ticket),
     // aunque el administrador haya cambiado precios después (ej. tarifa de fin de semana).
-    const tarifaPareja = ticket.tarifaPorHora || catalogo?.tarifaUnicaHora || 22;
-
-    const ahora = new Date();
-    const diferenciaMs = ahora.getTime() - new Date(ticket.horaEntrada).getTime();
-    const minutosTranscurridos = Math.max(1, Math.ceil(diferenciaMs / (1000 * 60)));
-    const horasACobrar = Math.ceil(minutosTranscurridos / 60);
-
-    let total = horasACobrar * tarifaPareja;
-    if (boletoPerdido) {
-      total += multaBoleto;
-    }
+    const { minutos: minutosTranscurridos, total } = calcularCobro({
+      horaEntrada: ticket.horaEntrada,
+      horaSalida: ahora,
+      tarifaEntrada: ticket.tarifaPorHora,
+      tarifaVigente: catalogo?.tarifaUnicaHora,
+      boletoPerdido: Boolean(boletoPerdido),
+      multaBoletoPerdido: catalogo ? catalogo.costoBoletoPerdido : 150
+    });
 
     ticket.horaSalida = ahora;
     ticket.tiempoMinutos = minutosTranscurridos;

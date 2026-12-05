@@ -1,0 +1,74 @@
+▶ Caja única: un solo responsable por turno
+  ✔ el primer operador en iniciar sesión abre el turno (1.253941ms)
+  ✔ otro operador NO puede iniciar sesión mientras la caja está ocupada (409) (12.873943ms)
+  ✔ el mismo operador puede volver a entrar (sesión vencida) y conserva su turno (0.566462ms)
+  ✔ el administrador entra aunque la caja esté ocupada (0.480991ms)
+  ✔ los cobros del administrador se ligan al turno abierto del operador (0.239509ms)
+  ✔ un operador con sesión vieja no puede cobrar en la caja de otro (0.398667ms)
+  ✔ si no hay turno, el cobro del administrador abre uno a su nombre (0.255118ms)
+  ✔ al cerrarse el turno, el siguiente operador ya puede entrar (0.21897ms)
+✔ Caja única: un solo responsable por turno (18.000683ms)
+▶ Fotos de comprobantes
+  ✔ acepta una imagen JPEG en base64 (1.31207ms)
+  ✔ rechaza texto que no es imagen (0.203461ms)
+  ✔ rechaza otros tipos de archivo (PDF) (0.153307ms)
+  ✔ rechaza imágenes de más de 3 MB (7.246434ms)
+  ✔ sin Cloudinary configurado guarda la foto en la base de datos (modo de respaldo) (0.246623ms)
+  ✔ el enlace de un comprobante en Cloudinary es firmado y privado (49.25986ms)
+✔ Fotos de comprobantes (59.338975ms)
+▶ Registro de entrada: reglas de capacidad, camionetas y llaves
+  ✔ registra un automóvil con la tarifa vigente y el nombre de quien registró (1.81936ms)
+  ✔ rechaza placas de menos de 4 caracteres (0.405811ms)
+  ✔ rechaza un tipo de vehículo inexistente (0.433602ms)
+  ✔ no permite dos registros activos de la misma placa (0.513623ms)
+  ✔ bloquea la 9.ª camioneta (cupo máximo de 8) (0.253816ms)
+  ✔ con 50 % de ocupación exige dejar las llaves (0.228659ms)
+  ✔ con 50 % de ocupación acepta la entrada si dejó las llaves (0.203481ms)
+  ✔ con 49 % de ocupación las llaves son opcionales (0.219622ms)
+  ✔ estacionamiento lleno (40/40) rechaza cualquier entrada (0.296956ms)
+✔ Registro de entrada: reglas de capacidad, camionetas y llaves (5.521049ms)
+▶ Autenticación (JWT) y autorización por rol
+  ✔ sin token: 401 (1.730884ms)
+  ✔ token alterado o firmado con otra clave: 401 (3.789474ms)
+  ✔ token vencido: 401 (1.214757ms)
+  ✔ token válido de usuario activo: pasa (0.829716ms)
+  ✔ cuenta desactivada: pierde el acceso aunque su token siga vigente (0.546815ms)
+  ✔ token emitido antes de un cambio de contraseña: 401 (sesión cerrada) (0.610985ms)
+  ✔ el rol se toma de la base de datos, no del token (evita escalar privilegios) (0.463028ms)
+  ✔ ruta de administrador con operador: 403 (1.073122ms)
+  ✔ ruta de administrador con administrador: pasa (0.405651ms)
+✔ Autenticación (JWT) y autorización por rol (12.083671ms)
+▶ Cálculo de cobro (hora o fracción)
+  ✔ 1 minuto se cobra como 1 hora completa (1.042765ms)
+  ✔ salida en el mismo minuto: mínimo 1 hora (0.179116ms)
+  ✔ 60 minutos exactos = 1 hora (0.158216ms)
+  ✔ 61 minutos = 2 horas (fracción) (0.126116ms)
+  ✔ 1 h 15 min = 2 horas = $44 (0.179046ms)
+  ✔ estancia de más de un día (26 h 10 min = 27 horas) (0.910777ms)
+  ✔ se respeta la tarifa de ENTRADA aunque la vigente haya cambiado (0.194645ms)
+  ✔ sin tarifa de entrada (tickets antiguos) usa la vigente (0.184446ms)
+  ✔ boleto perdido suma la penalización configurada (0.276358ms)
+✔ Cálculo de cobro (hora o fracción) (4.449611ms)
+▶ Alta de usuarios: solo el administrador
+  ✔ configuración inicial: sin administrador se permite crear el primero (y siempre como administrador) (114.370725ms)
+  ✔ la configuración inicial exige aceptar el aviso de privacidad (0.553417ms)
+  ✔ con administrador existente, el registro público se rechaza (403) (1.207193ms)
+  ✔ un operador no puede dar de alta usuarios (403) (3.341594ms)
+  ✔ el administrador da de alta un operador con contraseña temporal y aviso pendiente (65.720176ms)
+  ✔ no permite correos duplicados (0.848751ms)
+✔ Alta de usuarios: solo el administrador (187.161686ms)
+▶ Contraseñas
+  ✔ regla: 8+ caracteres, al menos una letra y un número (0.30955ms)
+  ✔ rechaza si la contraseña actual es incorrecta (4.541714ms)
+  ✔ rechaza una contraseña nueva igual a la actual (4.366805ms)
+  ✔ cambio correcto: quita la marca de temporal, registra la fecha y devuelve un token nuevo (125.962304ms)
+  ✔ el administrador restablece la contraseña de un empleado como temporal (67.987877ms)
+✔ Contraseñas (203.697333ms)
+ℹ tests 52
+ℹ suites 7
+ℹ pass 52
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 120678.945259
