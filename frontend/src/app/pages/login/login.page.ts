@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
 import { AuthService } from '../../services/auth';
@@ -29,20 +29,35 @@ export class LoginPage {
   private router = inject(Router);
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
+  private cdr = inject(ChangeDetectorRef);
 
   ionViewWillEnter() {
     // Solo si aún no existe ningún administrador se ofrece la configuración inicial
     this.authService.estadoSistema().subscribe({
-      next: (res) => (this.requiereConfiguracionInicial = res.requiereConfiguracionInicial),
-      error: () => (this.requiereConfiguracionInicial = false)
+      next: (res) => {
+        this.requiereConfiguracionInicial = res.requiereConfiguracionInicial;
+        this.refrescar();
+      },
+      error: () => {
+        this.requiereConfiguracionInicial = false;
+        this.refrescar();
+      }
     });
+  }
+
+  // Angular 22 no redibuja solo al llegar respuestas del servidor en esta app: se fuerza aquí
+  private refrescar() {
+    this.cdr.detectChanges();
   }
 
   private empezarEspera() {
     this.cargando = true;
     this.lento = false;
     if (this.temporizadorLento) clearTimeout(this.temporizadorLento);
-    this.temporizadorLento = setTimeout(() => (this.lento = true), 3000);
+    this.temporizadorLento = setTimeout(() => {
+      this.lento = true;
+      this.refrescar();
+    }, 3000);
   }
 
   private terminarEspera() {
@@ -62,12 +77,14 @@ export class LoginPage {
         this.passwordTemporal = this.credenciales.password;
         if (res.requiereConsentimiento) {
           this.modalConsentimiento = true;
+          this.refrescar();
           return;
         }
         await this.continuar();
       },
       error: async (err) => {
         this.terminarEspera();
+        this.refrescar();
         const alert = await this.alertCtrl.create({
           header: err.error?.codigo === 'CAJA_OCUPADA' ? 'Caja ocupada' : 'No se pudo iniciar sesión',
           message: err.error?.mensaje || 'Correo o contraseña incorrectos.',
@@ -85,12 +102,14 @@ export class LoginPage {
       next: async () => {
         this.terminarEspera();
         this.modalConsentimiento = false;
+        this.refrescar();
         await this.continuar();
       },
       error: async (err) => {
         this.terminarEspera();
         this.modalConsentimiento = false;
         this.authService.cerrarSesion();
+        this.refrescar();
         const alert = await this.alertCtrl.create({
           header: err.error?.codigo === 'CAJA_OCUPADA' ? 'Caja ocupada' : 'No se pudo continuar',
           message: err.error?.mensaje || 'No se pudo registrar tu aceptación. Intenta de nuevo.',
@@ -112,6 +131,7 @@ export class LoginPage {
   private async continuar() {
     if (this.debeCambiarPassword) {
       this.modalPasswordObligatoria = true;
+      this.refrescar();
       return;
     }
     await this.entrar();
@@ -134,6 +154,7 @@ export class LoginPage {
 
   private async entrar() {
     this.credenciales = { correo: '', password: '' };
+    this.refrescar();
     await this.mostrarToast(`Hola, ${this.nombreUsuario}.`, 'success');
     this.router.navigate(['/home']);
   }

@@ -141,6 +141,7 @@ export class HomePage implements OnInit {
     if (!this.seccionPermitida(seccion)) return;
     this.seccionActual = seccion;
     this.recordarSeccion();
+    this.cdr.detectChanges();
   }
 
   private recordarSeccion() {
@@ -201,6 +202,7 @@ export class HomePage implements OnInit {
       },
       error: (err) => {
         this.cargandoDetalle = false;
+        this.cdr.detectChanges();
         this.mostrarToast(err.error?.mensaje || 'No se pudo cargar el detalle del turno.', 'danger');
       }
     });
@@ -210,6 +212,7 @@ export class HomePage implements OnInit {
     this.turnoDetalle = null;
     this.cobrosDetalle = [];
     this.comprobanteDetalle = null;
+    this.cdr.detectChanges();
   }
 
   verComprobanteDetalle(ticket: any) {
@@ -267,12 +270,14 @@ export class HomePage implements OnInit {
     this.authService.crearUsuario({ ...this.nuevoUsuario, correo: this.nuevoUsuario.correo.trim() }).subscribe({
       next: (res) => {
         this.creandoUsuario = false;
+        this.cdr.detectChanges();
         this.nuevoUsuario = { nombre: '', correo: '', password: '', rol: 'operador' };
         this.mostrarToast(`${res.mensaje} Comparte su correo y contraseña en persona.`, 'success');
         this.cargarUsuarios();
       },
       error: (err) => {
         this.creandoUsuario = false;
+        this.cdr.detectChanges();
         this.mostrarToast(err.error?.mensaje || 'No se pudo dar de alta al usuario.', 'danger');
       }
     });

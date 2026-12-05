@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular/lazy';
 import { AuthService } from '../../services/auth';
@@ -22,6 +22,7 @@ export class CambiarPasswordComponent {
   @Output() cancelar = new EventEmitter<void>();
 
   private authService = inject(AuthService);
+  private cdr = inject(ChangeDetectorRef);
 
   datos = { actual: '', nueva: '', confirmar: '' };
   guardando = false;
@@ -56,11 +57,13 @@ export class CambiarPasswordComponent {
       next: () => {
         this.guardando = false;
         this.datos = { actual: '', nueva: '', confirmar: '' };
+        this.cdr.detectChanges();
         this.listo.emit();
       },
       error: (err) => {
         this.guardando = false;
         this.error = err.error?.mensaje || 'No se pudo cambiar la contraseña.';
+        this.cdr.detectChanges();
       }
     });
   }

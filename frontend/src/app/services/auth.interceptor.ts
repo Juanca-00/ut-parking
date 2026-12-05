@@ -1,7 +1,7 @@
-import { inject } from '@angular/core';
+import { ApplicationRef, inject } from '@angular/core';
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { catchError, throwError, timeout, TimeoutError } from 'rxjs';
+import { catchError, finalize, throwError, timeout, TimeoutError } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 /**
@@ -17,8 +17,11 @@ const LIMITE_MS = environment.timeoutMs;
 const LIMITE_DESPERTAR_MS = 90000;
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
+  const appRef = inject(ApplicationRef);
 
   return next(req).pipe(
+    // Respaldo: al terminar cada petición se redibuja la app (aunque zone.js no estuviera activo)
+    finalize(() => setTimeout(() => appRef.tick())),
     timeout(req.url.endsWith('/salud') ? LIMITE_DESPERTAR_MS : LIMITE_MS),
     catchError((err: unknown) => {
       if (err instanceof TimeoutError) {

@@ -1,4 +1,4 @@
-import { NgModule, LOCALE_ID, provideZoneChangeDetection } from '@angular/core';
+import { NgModule, LOCALE_ID } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeEsMx from '@angular/common/locales/es-MX';
 import { BrowserModule } from '@angular/platform-browser';
@@ -18,8 +18,6 @@ registerLocaleData(localeEsMx);
   declarations: [AppComponent],
   imports: [BrowserModule, IonicModule.forRoot(), AppRoutingModule],
   providers: [
-  // Ionic actualiza la pantalla con zone.js: al llegar una respuesta del servidor se redibuja sola
-  provideZoneChangeDetection({ eventCoalescing: true }),
   { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
   { provide: LOCALE_ID, useValue: 'es-MX' },
   provideHttpClient(withInterceptors([authInterceptor]))

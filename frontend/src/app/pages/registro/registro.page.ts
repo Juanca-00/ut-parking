@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AlertController, ToastController } from '@ionic/angular';
 import { AuthService } from '../../services/auth'; // Ajusta a '../../services/auth' si tu archivo no tiene .service
@@ -25,6 +25,7 @@ export class RegistroPage {
   private router = inject(Router);
   private alertCtrl = inject(AlertController);
   private toastCtrl = inject(ToastController);
+  private cdr = inject(ChangeDetectorRef);
 
   // Si ya existe un administrador, esta pantalla no aplica: las altas las hace él desde "Personal"
   ionViewWillEnter() {
@@ -57,6 +58,7 @@ export class RegistroPage {
     this.authService.registrar(this.usuario).subscribe({
       next: async () => {
         this.cargando = false;
+        this.cdr.detectChanges();
         const toast = await this.toastCtrl.create({
           message: 'Cuenta de administrador creada. Ya puedes iniciar sesión.',
           duration: 3000,
@@ -68,6 +70,7 @@ export class RegistroPage {
       },
       error: (err) => {
         this.cargando = false;
+        this.cdr.detectChanges();
         const msg = err.error?.mensaje || err.error?.errores?.[0]?.msg || 'Verifica que los datos sean válidos (contraseña mínimo 8 caracteres).';
         this.mostrarAlerta('Error en el registro', msg);
       }
